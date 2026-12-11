@@ -13,7 +13,10 @@
     category: ALL,
     group: ALL,
     sort: "date-desc",
+    view: "grid",
+    expanded: new Set(), // 树状视图中手动展开过的文件夹路径
   };
+  var expandedRestored = false; // 本地是否已存过展开状态，决定首次默认展开到哪一层
 
   var el = {
     title: document.getElementById("site-title"),
@@ -24,6 +27,11 @@
     typeFilters: document.getElementById("type-filters"),
     stats: document.getElementById("stats"),
     grid: document.getElementById("file-grid"),
+    tree: document.getElementById("file-tree"),
+    treeToolbar: document.getElementById("tree-toolbar"),
+    expandAll: document.getElementById("expand-all"),
+    collapseAll: document.getElementById("collapse-all"),
+    viewBtns: document.querySelectorAll(".view-btn"),
     main: document.getElementById("file-list"),
     empty: document.getElementById("empty-state"),
     error: document.getElementById("error-state"),
@@ -120,6 +128,254 @@
     } catch (e) {
       return safe;
     }
+  }
+
+  /* ---------------- 树状结构 ---------------- */
+
+  function cleanSegName(seg) {
+    return seg.replace(/^\d+\s*[-_.、\s]*/, "").trim() || seg;
+  }
+
+  function buildTree(list) {
+    var root = { name: "", path: "", children: new Map(), files: [] };
+    list.forEach(function (item) {
+      var parts = item.path.split("/");
+      var fileName = parts.pop();
+      var node = root;
+      var acc = "";
+      parts.forEach(function (seg) {
+        acc = acc ? acc + "/" + seg : seg;
+        if (!node.children.has(seg)) {
+          node.children.set(seg, {
+            name: cleanSegName(seg),
+            path: acc,
+            children: new Map(),
+            files: [],
+          });
+        }
+        node = node.children.get(seg);
+      });
+      node.files.push(item);
+    });
+    return root;
+  }
+
+  function countAll(node) {
+    var c = node.files.length;
+    node.children.forEach(function (child) {
+      c += countAll(child);
+    });
+    return c;
+  }
+
+  function sortChildKeys(node, depth) {
+    var keys = Array.from(node.children.keys());
+    var order = depth === 0 && Array.isArray(cfg.categoryOrder) ? cfg.categoryOrder : null;
+    keys.sort(function (a, b) {
+      var na = node.children.get(a).name;
+      var nb = node.children.get(b).name;
+      if (order) {
+        var ia = order.indexOf(na);
+        var ib = order.indexOf(nb);
+        if (ia === -1) ia = 999;
+        if (ib === -1) ib = 999;
+        if (ia !== ib) return ia - ib;
+      }
+      return na.localeCompare(nb, "zh-Hans-CN");
+    });
+    return keys;
+  }
+
+  /** 收集某棵树里所有包含搜索命中项的文件夹路径（用于搜索时自动展开） */
+  function forceExpandSet(root, toks) {
+    var result = new Set();
+    function walk(node) {
+      var childHit = false;
+      node.children.forEach(function (child) {
+        if (walk(child)) childHit = true;
+      });
+      var selfHit = node.files.some(function (f) {
+        return matches(f, toks);
+      });
+      if ((selfHit || childHit) && node.path) result.add(node.path);
+      return selfHit || childHit;
+    }
+    walk(root);
+    return result;
+  }
+
+  /** 收集某棵树里所有文件夹路径（用于“全部展开” / 判断首次默认展开） */
+  function allFolderPaths(node, result) {
+    result = result || new Set();
+    node.children.forEach(function (child) {
+      if (child.path) result.add(child.path);
+      allFolderPaths(child, result);
+    });
+    return result;
+  }
+
+  function treeFileRow(item, toks) {
+    var url = encodePath(item.path);
+    var group = groupOf(item.ext);
+
+    var row = document.createElement("div");
+    row.className = "tree-file-row";
+
+    var badge = document.createElement("span");
+    badge.className = "ext-badge";
+    badge.dataset.group = group;
+    badge.textContent = (item.ext || "file").toUpperCase();
+    row.appendChild(badge);
+
+    var a = document.createElement("a");
+    a.className = "tree-file-name";
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.innerHTML = highlight(item.name, toks);
+    row.appendChild(a);
+
+    if (item.big) {
+      var warn = document.createElement("span");
+      warn.className = "big-warn";
+      warn.textContent = "超大";
+      warn.title = "超过 100MB，GitHub 无法保存该文件，请改用网盘链接";
+      row.appendChild(warn);
+    }
+
+    var meta = document.createElement("span");
+    meta.className = "tree-file-meta";
+    var sizeSpan = document.createElement("span");
+    sizeSpan.textContent = formatSize(item.size);
+    var dateSpan = document.createElement("span");
+    dateSpan.textContent = formatDate(item.mtime);
+    meta.appendChild(sizeSpan);
+    meta.appendChild(dateSpan);
+    row.appendChild(meta);
+
+    var actions = document.createElement("div");
+    actions.className = "card-actions";
+
+    var open = document.createElement("a");
+    open.className = "icon-btn";
+    open.href = url;
+    open.target = "_blank";
+    open.rel = "noopener";
+    open.textContent = "打开";
+    actions.appendChild(open);
+
+    var copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "icon-btn";
+    copy.textContent = "复制链接";
+    copy.addEventListener("click", function () {
+      var full = new URL(url, location.href).href;
+      var done = function () {
+        copy.textContent = "已复制";
+        setTimeout(function () {
+          copy.textContent = "复制链接";
+        }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(full).then(done, function () {
+          window.prompt("请手动复制链接：", full);
+        });
+      } else {
+        window.prompt("请手动复制链接：", full);
+      }
+    });
+    actions.appendChild(copy);
+    row.appendChild(actions);
+
+    return row;
+  }
+
+  function renderTreeChildren(node, toks, effectiveExpanded, searching, depth) {
+    var frag = document.createDocumentFragment();
+    sortChildKeys(node, depth).forEach(function (key) {
+      var child = node.children.get(key);
+      var expanded = effectiveExpanded.has(child.path);
+
+      var folderDiv = document.createElement("div");
+      folderDiv.className = "tree-folder" + (expanded ? " expanded" : "");
+
+      var header = document.createElement("div");
+      header.className = "tree-folder-header";
+
+      var arrow = document.createElement("span");
+      arrow.className = "tree-arrow";
+      arrow.textContent = "▶";
+      header.appendChild(arrow);
+
+      var icon = document.createElement("span");
+      icon.className = "tree-folder-icon";
+      icon.textContent = "📁";
+      header.appendChild(icon);
+
+      var label = document.createElement("span");
+      label.className = "tree-folder-name";
+      label.innerHTML = highlight(child.name, toks);
+      header.appendChild(label);
+
+      var count = document.createElement("span");
+      count.className = "tree-count";
+      count.textContent = countAll(child) + " 项";
+      header.appendChild(count);
+
+      header.addEventListener("click", function () {
+        if (searching) return; // 搜索命中时强制展开，搜索框清空后再允许手动折叠
+        if (state.expanded.has(child.path)) {
+          state.expanded.delete(child.path);
+        } else {
+          state.expanded.add(child.path);
+        }
+        saveExpanded();
+        renderTree();
+      });
+
+      folderDiv.appendChild(header);
+
+      var childrenWrap = document.createElement("div");
+      childrenWrap.className = "tree-children";
+      if (expanded) {
+        sortItems(child.files).forEach(function (it) {
+          childrenWrap.appendChild(treeFileRow(it, toks));
+        });
+        childrenWrap.appendChild(renderTreeChildren(child, toks, effectiveExpanded, searching, depth + 1));
+      }
+      folderDiv.appendChild(childrenWrap);
+
+      frag.appendChild(folderDiv);
+    });
+    return frag;
+  }
+
+  /** 首次访问、本地还没存过展开状态时，默认把顶层分类展开一级 */
+  function defaultExpandedPaths(items) {
+    var set = new Set();
+    items.forEach(function (it) {
+      set.add(it.path.split("/")[0]);
+    });
+    return set;
+  }
+
+  function saveExpanded() {
+    try {
+      localStorage.setItem("cls-tree-expanded", JSON.stringify(Array.from(state.expanded)));
+    } catch (e) {}
+  }
+
+  function renderTree(list) {
+    if (list) renderTree._list = list; // 缓存最近一次的过滤结果，供展开/折叠按钮复用
+    list = renderTree._list || [];
+
+    var toks = tokens(state.q);
+    var tree = buildTree(list);
+    var searching = toks.length > 0;
+    var effectiveExpanded = searching ? forceExpandSet(tree, toks) : state.expanded;
+
+    el.tree.innerHTML = "";
+    el.tree.appendChild(renderTreeChildren(tree, toks, effectiveExpanded, searching, 0));
   }
 
   /* ---------------- 渲染 ---------------- */
@@ -310,17 +566,26 @@
 
     renderFilters();
 
-    el.grid.innerHTML = "";
-    var frag = document.createDocumentFragment();
-    list.forEach(function (it) {
-      frag.appendChild(card(it, toks));
-    });
-    el.grid.appendChild(frag);
+    if (state.view === "tree") {
+      renderTree(list);
+    } else {
+      el.grid.innerHTML = "";
+      var frag = document.createDocumentFragment();
+      list.forEach(function (it) {
+        frag.appendChild(card(it, toks));
+      });
+      el.grid.appendChild(frag);
+    }
 
     var hasData = state.items.length > 0;
     el.empty.classList.toggle("show", !hasData);
     el.noMatch.classList.toggle("show", hasData && list.length === 0);
-    el.grid.style.display = list.length === 0 ? "none" : "";
+
+    var showGrid = state.view === "grid" && list.length > 0;
+    var showTree = state.view === "tree" && list.length > 0;
+    el.grid.style.display = showGrid ? "" : "none";
+    el.tree.hidden = !showTree;
+    el.treeToolbar.hidden = state.view !== "tree" || !hasData;
 
     var parts = ["共 " + state.items.length + " 个文件"];
     if (list.length !== state.items.length) parts.push("当前显示 " + list.length + " 个");
@@ -378,7 +643,57 @@
     }
   }
 
+  function setView(view) {
+    state.view = view;
+    try {
+      localStorage.setItem("cls-view", view);
+    } catch (e) {}
+    el.viewBtns.forEach(function (btn) {
+      btn.classList.toggle("active", btn.dataset.view === view);
+    });
+    render();
+  }
+
+  function initViewState() {
+    var savedView = null;
+    try {
+      savedView = localStorage.getItem("cls-view");
+    } catch (e) {}
+    state.view = savedView === "tree" ? "tree" : "grid";
+    el.viewBtns.forEach(function (btn) {
+      btn.classList.toggle("active", btn.dataset.view === state.view);
+    });
+
+    var savedExpanded = null;
+    try {
+      savedExpanded = JSON.parse(localStorage.getItem("cls-tree-expanded") || "null");
+    } catch (e) {}
+    if (Array.isArray(savedExpanded)) {
+      state.expanded = new Set(savedExpanded);
+      expandedRestored = true;
+    }
+  }
+
   function bindEvents() {
+    el.viewBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        setView(btn.dataset.view);
+      });
+    });
+
+    el.expandAll.addEventListener("click", function () {
+      var tree = buildTree(state.items);
+      state.expanded = allFolderPaths(tree);
+      saveExpanded();
+      render();
+    });
+
+    el.collapseAll.addEventListener("click", function () {
+      state.expanded = new Set();
+      saveExpanded();
+      render();
+    });
+
     var timer = null;
     el.search.addEventListener("input", function () {
       clearTimeout(timer);
@@ -425,6 +740,9 @@
       })
       .then(function (data) {
         state.items = (data && data.items) || [];
+        if (!expandedRestored) {
+          state.expanded = defaultExpandedPaths(state.items);
+        }
         if (data && data.generatedAt && el.generated) {
           el.generated.textContent = "索引更新于 " + formatDate(data.generatedAt) + " " +
             new Date(data.generatedAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
@@ -441,6 +759,7 @@
 
   applyConfig();
   initTheme();
+  initViewState();
   bindEvents();
   load();
 })();
