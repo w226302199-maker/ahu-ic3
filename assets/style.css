@@ -259,6 +259,7 @@ html[data-theme="dark"] .view-toggle { box-shadow: 0 3px 10px rgba(0,0,0,.35), i
 .view-btn:hover:not(.active) { background: var(--accent-soft); color: var(--accent); }
 .view-btn.active { background: linear-gradient(135deg, #1d64b5, #123e74); color: #fff; }
 html[data-theme="dark"] .view-btn.active { background: linear-gradient(135deg, #3c86d6, #2461a8); }
+html[data-theme="dark"] .view-btn:not(.active) { color: #cbd8ea; }
 
 kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--card); }
 
@@ -306,7 +307,7 @@ html[data-theme="dark"] .file-name mark { background: rgba(232,185,92,.35); colo
   font-family: inherit; text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; transition: border-color .15s, color .15s, background .15s, transform .15s;
 }
 
-html[data-theme="dark"] .icon-btn { background: rgba(255,255,255,.08); box-shadow: 0 2px 6px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.2), inset 1px 0 1px rgba(110,195,255,.2); }
+html[data-theme="dark"] .icon-btn { background: rgba(12, 22, 40, 0.65); color: #e6effa; border-color: rgba(140, 195, 255, 0.3); box-shadow: 0 2px 6px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.22), inset 1px 0 1px rgba(110,195,255,.24); }
 .icon-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
 .big-warn { font-size: 11px; color: #b42318; background: rgba(253,234,234,.85); border-radius: 5px; padding: 1px 6px; }
 
