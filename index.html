@@ -61,18 +61,30 @@
 
         <div class="stats">
           <span id="stats"></span>
-          <select id="sort-select" class="sort-select" aria-label="排序方式">
-            <option value="date-desc">最新上传</option>
-            <option value="name-asc">文件名</option>
-            <option value="size-desc">文件大小</option>
-            <option value="date-asc">最早上传</option>
-          </select>
+          <div class="stats-controls">
+            <div class="view-toggle" id="view-toggle" role="group" aria-label="视图切换">
+              <button type="button" class="view-btn" data-view="grid">卡片</button>
+              <button type="button" class="view-btn" data-view="tree">树状</button>
+            </div>
+            <select id="sort-select" class="sort-select" aria-label="排序方式">
+              <option value="date-desc">最新上传</option>
+              <option value="name-asc">文件名</option>
+              <option value="size-desc">文件大小</option>
+              <option value="date-asc">最早上传</option>
+            </select>
+          </div>
         </div>
       </div>
     </section>
 
     <main id="file-list" class="wrap">
+      <div class="tree-toolbar" id="tree-toolbar" hidden>
+        <button type="button" class="icon-btn" id="expand-all">全部展开</button>
+        <button type="button" class="icon-btn" id="collapse-all">全部折叠</button>
+      </div>
+
       <div class="file-grid" id="file-grid"></div>
+      <div class="file-tree" id="file-tree" hidden></div>
 
       <div class="notice" id="empty-state">
         <h3>资料库还是空的</h3>
