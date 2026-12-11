@@ -1,0 +1,47 @@
+name: 更新资料索引
+
+# 每次往仓库推送新资料，自动重新生成 data.json，
+# 这样网页不用改代码就能显示新文件。
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "data.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-index
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 需要完整历史来读取每个文件的提交时间
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 生成索引
+        run: node scripts/build-index.mjs
+
+      - name: 提交更新
+        run: |
+          git add data.json
+          if git diff --cached --quiet; then
+            echo "索引没有变化，跳过提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "自动更新资料索引 [skip ci]"
+          git push

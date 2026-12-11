@@ -1,0 +1,42 @@
+{
+  "generatedAt": "2026-12-11T08:30:07.318Z",
+  "count": 3,
+  "totalSize": 1024,
+  "totalSizeText": "1.0 KB",
+  "source": "filesystem",
+  "items": [
+    {
+      "path": "04-班级事务/网盘链接.md",
+      "name": "网盘链接.md",
+      "ext": "md",
+      "category": "班级事务",
+      "subject": "",
+      "size": 608,
+      "sizeText": "608 B",
+      "mtime": "2026-12-11T08:05:56.995Z",
+      "big": false
+    },
+    {
+      "path": "03-代码与作业/示例_hello_可以删除.py",
+      "name": "示例_hello_可以删除.py",
+      "ext": "py",
+      "category": "代码与作业",
+      "subject": "",
+      "size": 213,
+      "sizeText": "213 B",
+      "mtime": "2026-12-11T08:05:56.982Z",
+      "big": false
+    },
+    {
+      "path": "01-课程资料/高等数学/示例_可以删除.txt",
+      "name": "示例_可以删除.txt",
+      "ext": "txt",
+      "category": "课程资料",
+      "subject": "高等数学",
+      "size": 203,
+      "sizeText": "203 B",
+      "mtime": "2026-12-11T08:05:56.966Z",
+      "big": false
+    }
+  ]
+}

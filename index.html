@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="安徽大学 2026级 集成电路设计与集成系统 3班 班级资料库：课件、复习资料、作业与班级事务，支持搜索与分类浏览。"
+    />
+    <title>AHU IC 3班 · 资料库</title>
+
+    <link rel="stylesheet" href="./assets/style.css" />
+    <link rel="icon" href="./assets/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="./assets/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="AHU IC 3班 · 资料库" />
+    <meta
+      property="og:description"
+      content="安徽大学 2026级 集成电路设计与集成系统 3班 班级资料库 · CONNECT · CALCULATE · CREATE"
+    />
+    <meta property="og:image" content="./assets/og-image.png" />
+    <meta name="theme-color" content="#0f3b72" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap">
+        <div class="brand">
+          <img class="logo-img" src="./assets/logo-128.png" alt="AHU IC 3班班徽" width="40" height="40" />
+          <div>
+            <h1 id="site-title">AHU IC 3班 · 资料库</h1>
+            <p id="site-subtitle">CONNECT · CALCULATE · CREATE</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <a id="repo-link" class="ghost-btn" href="#" hidden>GitHub 仓库</a>
+          <button id="theme-btn" class="ghost-btn" type="button" title="切换深色 / 浅色">🌙</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="wrap">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input
+            id="search"
+            type="search"
+            placeholder="搜索文件名、科目、路径… 多个关键词用空格分隔"
+            autocomplete="off"
+            aria-label="搜索资料"
+          />
+          <button id="clear-search" type="button" hidden>清空</button>
+        </div>
+
+        <div class="filters">
+          <div class="filter-group" id="category-filters"></div>
+          <div class="filter-group" id="type-filters"></div>
+        </div>
+
+        <div class="stats">
+          <span id="stats"></span>
+          <select id="sort-select" class="sort-select" aria-label="排序方式">
+            <option value="date-desc">最新上传</option>
+            <option value="name-asc">文件名</option>
+            <option value="size-desc">文件大小</option>
+            <option value="date-asc">最早上传</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <main id="file-list" class="wrap">
+      <div class="file-grid" id="file-grid"></div>
+
+      <div class="notice" id="empty-state">
+        <h3>资料库还是空的</h3>
+        <p>把文件放进对应分类文件夹，索引会自动更新。</p>
+        <p>例如：<code>01-课程资料/高等数学/第三章答案.pdf</code></p>
+      </div>
+
+      <div class="notice" id="nomatch-state">
+        <h3>没有匹配的文件</h3>
+        <p>换个关键词，或者点上面的「全部分类」「全部类型」重置筛选。</p>
+      </div>
+
+      <div class="notice" id="error-state">
+        <h3>索引文件 data.json 读取失败</h3>
+        <p>可能是首次上传后自动索引还没跑完，稍等 1 分钟刷新本页。</p>
+        <p>也可以在仓库的 <code>Actions</code> 页面点一次 <strong>Run workflow</strong> 手动生成。</p>
+      </div>
+    </main>
+
+    <section class="wrap">
+      <div class="guide">
+        <h2>怎么把资料传上来（不用会 git）</h2>
+        <ol>
+          <li>
+            <strong>方式一 · 网页直接拖拽（最简单）</strong><br />
+            打开仓库文件夹 → 右上角 <code>Add file</code> → <code>Upload files</code> →
+            把文件或整个文件夹拖进去 → 点 <code>Commit changes</code>。
+          </li>
+          <li>
+            <strong>方式二 · 交给班委汇总</strong><br />
+            同学把文件发到群里，由一个人统一上传。文件多的时候这个最省事。
+          </li>
+          <li>
+            <strong>方式三 · 会用电脑的同学用 GitHub Desktop</strong><br />
+            克隆仓库 → 把文件拖进本地文件夹 → 点 <code>Commit</code> → <code>Push</code>。
+          </li>
+        </ol>
+        <p class="tip">
+          命名建议：<code>2026-03-15_高数_第三章习题答案.pdf</code>，按名字排序就是按时间排序。
+          单个文件不要超过 100MB，视频和超大压缩包请放到网盘，把链接记在
+          <code>04-班级事务/网盘链接.md</code> 里。
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        <div class="footer-brand">
+          <img src="./assets/logo-128.png" alt="" width="26" height="26" />
+          <span>安徽大学 · 2026级 集成电路设计与集成系统 3班</span>
+        </div>
+        <div id="generated-at">索引更新于 —</div>
+        <div class="tip">按 <kbd>/</kbd> 可以快速搜索</div>
+      </div>
+    </footer>
+
+    <script src="./assets/config.js"></script>
+    <script src="./assets/app.js"></script>
+  </body>
+</html>
