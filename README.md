@@ -12,8 +12,10 @@
 一个用 GitHub 免费托管的班级共享资料库：**能搜索、能按分类筛选、手机也能打开**，
 同学不需要会 git，甚至不需要装任何软件。
 
-- 网页：`https://w226302199-maker.github.io/ahu-ic3/`
-- 仓库：`https://github.com/w226302199-maker/ahu-ic3`
+**在线访问：** <https://w226302199-maker.github.io/ahu-ic3/>
+**仓库地址：** <https://github.com/w226302199-maker/ahu-ic3>
+
+> 同学在群里点开上面第一个链接就能用，不用注册、不用登录。
 
 ---
 
