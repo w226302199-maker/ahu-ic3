@@ -455,13 +455,50 @@
     });
   }
 
+  /* 中文数字 → 阿拉伯数字，让「班旗二号」排在「班旗一号」后面，
+     而不是按 Unicode 码位变成 一、三、二、五、四 */
+  var CN_DIGIT = { "〇": 0, "零": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9 };
+
+  function cnToNumber(str) {
+    if (str.length === 1) return CN_DIGIT[str];
+    var idx = str.indexOf("十");
+    if (idx === -1) return NaN;
+    var tens = idx === 0 ? 1 : CN_DIGIT[str.charAt(idx - 1)];
+    var rest = str.slice(idx + 1);
+    var ones = rest ? CN_DIGIT[rest.charAt(0)] : 0;
+    if (typeof tens !== "number" || typeof ones !== "number" || isNaN(tens) || isNaN(ones)) return NaN;
+    return tens * 10 + ones;
+  }
+
+  function numeralKey(name) {
+    return String(name).replace(/[〇零一二两三四五六七八九十]+/g, function (m) {
+      var n = cnToNumber(m);
+      if (isNaN(n)) return m;
+      var s = String(n);
+      while (s.length < 4) s = "0" + s;
+      return s;
+    });
+  }
+
+  function compareName(a, b) {
+    return numeralKey(a).localeCompare(numeralKey(b), "zh-Hans-CN");
+  }
+
+  /* 同一天上传的一批文件，按文件名排，避免顺序随机 */
+  function compareDayDesc(a, b) {
+    var da = String(a.mtime || "").slice(0, 10);
+    var db = String(b.mtime || "").slice(0, 10);
+    if (da === db) return 0;
+    return da < db ? 1 : -1;
+  }
+
   function sortItems(list) {
     var s = state.sort;
     return list.slice().sort(function (a, b) {
-      if (s === "date-desc") return new Date(b.mtime || 0) - new Date(a.mtime || 0);
-      if (s === "date-asc") return new Date(a.mtime || 0) - new Date(b.mtime || 0);
-      if (s === "size-desc") return (b.size || 0) - (a.size || 0);
-      if (s === "name-asc") return a.name.localeCompare(b.name, "zh-Hans-CN");
+      if (s === "date-desc") return compareDayDesc(a, b) || compareName(a.name, b.name);
+      if (s === "date-asc") return -compareDayDesc(a, b) || compareName(a.name, b.name);
+      if (s === "size-desc") return (b.size || 0) - (a.size || 0) || compareName(a.name, b.name);
+      if (s === "name-asc") return compareName(a.name, b.name);
       return 0;
     });
   }
